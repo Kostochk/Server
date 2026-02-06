@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <title>Моя робота з API</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background-color: #f4f4f4; }
+        .card { background: white; padding: 15px; border-radius: 5px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        input { padding: 8px; width: 250px; }
+        button { padding: 8px 15px; cursor: pointer; }
+        .result { margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px; }
+        .flag { width: 120px; display: block; margin-top: 10px; border: 1px solid #ddd; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+
+    <h1>Лабораторна робота: Робота з API</h1>
+
+    <div class="card">
+        <h3>1. Пошук поради</h3>
+        <input id="adv-input" type="text" placeholder="Слово (напр. life)">
+        <button onclick="getAdvice()">Знайти</button>
+        <div id="adv-out" class="result"></div>
+    </div>
+
+    <div class="card">
+        <h3>2. Породи собак</h3>
+        <button onclick="getDogs()">Показати всі породи</button>
+        <ul id="dog-out" class="result"></ul>
+    </div>
+
+    <div class="card">
+        <h3>3. Випадкова цитата (Api-Ninjas)</h3>
+        <input id="ninja-key" type="text" placeholder="Ваш API Key">
+        <button onclick="getQuote()">Отримати цитату</button>
+        <div id="quote-out" class="result"></div>
+    </div>
+
+    <div class="card">
+        <h3>4. Пошук країни</h3>
+        <input id="country-input" type="text" placeholder="Назва країни">
+        <button onclick="getCountry()">Шукати</button>
+        <div id="country-out" class="result"></div>
+    </div>
+
+    <script>
+        // Завдання 1: Поради
+        async function getAdvice() {
+            const word = document.getElementById('adv-input').value;
+            const res = await fetch(`https://api.adviceslip.com/advice/search/${word}`);
+            const data = await res.json();
+            
+            const out = document.getElementById('adv-out');
+            if (data.slips) {
+                let html = '<ul>';
+                data.slips.forEach(s => html += `<li>${s.advice}</li>`);
+                out.innerHTML = html + '</ul>';
+            } else {
+                out.innerHTML = 'Нічого не знайдено';
+            }
+        }
+
+        // Завдання 2: Собаки
+        function getDogs() {
+            fetch('https://dog.ceo/api/breeds/list/all')
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById('dog-out');
+                    list.innerHTML = '';
+                    for (let breed in data.message) {
+                        const li = document.createElement('li');
+                        // Якщо є підпороди, виводимо їх теж
+                        const subBreeds = data.message[breed];
+                        li.textContent = subBreeds.length > 0 
+                            ? `${breed} (${subBreeds.join(', ')})` 
+                            : breed;
+                        list.appendChild(li);
+                    }
+                })
+                .catch(err => console.log('Помилка собак:', err));
+        }
+
+        // Завдання 3: Цитати
+        async function getQuote() {
+            const key = document.getElementById('ninja-key').value;
+            const out = document.getElementById('quote-out');
+            
+            try {
+                const res = await fetch('https://api.api-ninjas.com/v1/quotes', {
+                    headers: { 'X-Api-Key': key }
+                });
+                if (!res.ok) throw new Error('Невірний ключ або ліміт вичерпано');
+                
+                const data = await res.json();
+                out.innerHTML = `<i>"${data[0].quote}"</i> <br> <b>— ${data[0].author}</b>`;
+            } catch (e) {
+                out.innerHTML = `<span class="error">${e.message}</span>`;
+            }
+        }
+
+        // Завдання 4: Країни
+        async function getCountry() {
+            const name = document.getElementById('country-input').value;
+            const out = document.getElementById('country-out');
+            
+            try {
+                const res = await fetch(`https://restcountries.com/v3.1/name/${name}`);
+                if (!res.ok) throw new Error('Країну не знайдено');
+                
+                const [data] = await res.json(); // беремо перший елемент масиву
+                
+                out.innerHTML = `
+                    <p><strong>${data.name.common}</strong></p>
+                    <p>Столиця: ${data.capital ? data.capital[0] : 'Немає'}</p>
+                    <p>Населення: ${data.population.toLocaleString()}</p>
+                    <img src="${data.flags.png}" class="flag">
+                `;
+            } catch (e) {
+                out.innerHTML = `<span class="error">${e.message}</span>`;
+            }
+        }
+    </script>
+</body>
+</html>
